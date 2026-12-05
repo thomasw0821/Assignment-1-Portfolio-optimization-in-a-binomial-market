@@ -1,0 +1,72 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=0.88in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\definecolor{headingblue}{HTML}{174778}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Assignment 1: Portfolio optimization in a binomial market (Report)}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.2}
+\newcommand{\sectiontitle}[1]{\par\addvspace{8pt}{\large\bfseries #1}\par\nobreak}
+\newcommand{\prompt}[1]{\textit{#1}}
+\newcommand{\blankcell}{\rule{1.5cm}{.35pt}}
+\newcommand{\plotresult}[2]{%
+  \par\IfFileExists{#1}{%
+    \begin{center}
+      \includegraphics[width=.9\linewidth,height=.20\textheight,keepaspectratio]{#1}%
+    \end{center}%
+  }{\prompt{[Insert figure]}\enspace}#2\par}
+\begin{document}
+\begin{center}
+  {\large\bfseries Assignment 1:}\par
+  {\Large\bfseries Portfolio optimization in a binomial market}\par
+\end{center}
+
+\textbf{Name}\quad\textbf{Thomas Datong Wang}\hfill
+\textbf{Matriculation NO.}\quad\textbf{G2607505F}
+
+
+\sectiontitle{Market and wealth grid}
+\small $d=10$ stocks, $r_i^+=0.05+0.03(i{-}1)$ (0.05 to 0.32), $r_i^-=-(0.0375+0.025(i{-}1))$ (-0.0375 to -0.2625), $p_i=0.52+0.01(i{-}1)$ (distinct, 0.52 to 0.61); riskier stocks have higher mean. Returns $Z_{i,t+1}\in\{r_i^+,r_i^-\}$ are independent across stocks and across weeks, with constant parameters, so the law of $Z$ is the product of $d$ Bernoulli laws (all $2^{10}=1024$ outcomes are enumerated in Tasks 1--2 and sampled in Task 3). $L=20$, $x_0=50$, $H=80$, whole-dollar grid $G=\{20,\dots,79\}$ ($m=60$), $\alpha=0.03$, $\gamma=0.9$. Menu $D$: 78 portfolios, \$20--\$70 in a single stock (60) or spread equally over stocks 1--10, 1--5 or 6--10 with totals \$20--\$70 (18); $\min_a b(a)=20=L$. Labels: S$i{:}s$ = \$$s$ in stock $i$; EW/Lo/Hi{:}$s$ = \$$s$ spread equally over stocks 1--10 / 1--5 / 6--10. The market is deliberately volatile and the minimum stake equals $L$: in pilots with small stakes the optimal policy hovered for $\gg10^{5}$ weeks, so Task~3 episodes could not be simulated to exit. \textbf{Trade-off at $x_0$:} $a=$S10:50 has $E[a\!\cdot\! Z]=4.64$, $\mathrm{Var}=201.8$; $b=$EW:50 has $2.19$ and $8.3$, so $a$ has higher mean and higher variance. \textbf{Upper exit:} two up-weeks (S10:50, then S10:60) give $50\to66\to85.2\ge H$, probability $0.61^2$.
+
+\sectiontitle{Task 1. Value iteration}
+\plotresult{value_iteration.pdf}{\textbf{Figure 1.} $v_k(x_0)$ versus sweep $k$. Final value at $x_0$ 8.45496\quad Selected portfolio Hi:50 (\$10 in each of stocks 6--10).}
+Stopping tolerance $\eta=10^{-8}$ on $\max_x|v_{k+1}-v_k|$; $v_0=0$; converged after 172 sweeps.
+
+\sectiontitle{Task 2. Policy iteration}
+\plotresult{policy_iteration.pdf}{\textbf{Figure 2.} $v_{\pi_j}(x_0)$ versus policy round $j$.}
+\textbf{Table 1.} Portfolio choices at selected wealth levels.
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Wealth & Initial portfolio & After first improvement & Final portfolio\\
+\midrule
+20 & S1:20 & S10:20 & S10:20\\
+35 & S1:20 & Hi:30 & Hi:30\\
+50 & S1:20 & Hi:50 & Hi:50\\
+65 & S1:20 & EW:40 & EW:50\\
+79 & S1:20 & S3:70 & S2:70\\
+\bottomrule
+\end{tabular}
+\end{center}
+\small Initial policy: cheapest feasible portfolio (S1:20) at every $x$. Evaluation: exact linear solve of $(I-\gamma P_\pi)v=r_\pi$; improvement switches only if $q$ beats the current action by $>10^{-10}$ (ties keep the current one). Three improvement rounds; $v_{\pi_j}(x_0)=7.7935,\,8.4420,\,8.4548,\,8.45496$. $\max_x|v_{\rm PI}-v_{\rm VI}|=8.5\times10^{-8}\le\eta\gamma/(1-\gamma)=9\times10^{-8}$, and the final policy equals the Task~1 greedy policy at all 60 wealth levels (no tie differences). The PI value is the benchmark $v^*$ ($v^*(x_0)=8.45496$).
+
+\sectiontitle{Task 3. First-visit Monte Carlo control}
+\small Initial policy for all runs: cheapest portfolio (as Task 2), $\hat q_0=0$; tie rule: lowest menu index. Seeds 2026 (ES), 2027 ($\varepsilon=0.05$), 2028 ($\varepsilon=0.2$). ES start $(X_0,A_0)$ uniform over all feasible pairs. Budget $30{,}000$ episodes per run, checkpoints $n=10^2,3\!\cdot\!10^2,10^3,3\!\cdot\!10^3,10^4,3\!\cdot\!10^4$; episodes run to exit (mean length 273 / 112 / 73 weeks, longest 4070). \textbf{Forced exit:} $m=60$ (grid size); the code counts consecutive weeks in which all 10 stocks fall and forces exit to Low after $m$ of them. Since $Y<x$ and $x\in G$ imply $\Phi_G(Y)<x$, each all-down week lowers wealth by at least one grid point, so exit occurs within $m$ such weeks and $\tau<\infty$ a.s.; the forced rule was never needed in the runs (0 triggers). \textbf{First-visit update:} for an episode $(X_t,A_t,R_{t+1})_{t<\tau}$ the return from step $t$ is $G_t=\sum_{k=t}^{\tau-1}\gamma^{\,k-t}R_{k+1}$ (with $R_{k+1}=1-e^{-\alpha Y_{k+1}}$). For each $(x,a)$ first visited at $t$, $N(x,a)\leftarrow N(x,a)+1$ and $\hat q_n(x,a)\leftarrow\hat q_{n-1}(x,a)+\frac{1}{N(x,a)}\big(G_t-\hat q_{n-1}(x,a)\big)$, i.e. the sample mean of first-visit returns; later visits in the same episode are ignored.
+\plotresult{exploration_sensitivity.pdf}{\textbf{Figure 3.} Optimality gap $v^*(x_0)-v_{\pi_n}(x_0)$ after $n$ training episodes. $g_n(x_0)$, first$\to$last checkpoint: ES S3:50$\to$EW:40; $\varepsilon{=}0.05$: S2:20$\to$Hi:40; $\varepsilon{=}0.2$: S10:30$\to$EW:50.}
+\small Gaps use the known law ($v^*$ from Task 2): greedy $\pi_n$ for ES, the actual $\varepsilon$-greedy $\pi_n$ otherwise. All gaps shrink with $n$ (ES 0.58$\to$0.15, $\varepsilon{=}0.05$: 0.73$\to$0.36, $\varepsilon{=}0.2$: 1.61$\to$0.67) but stay positive at 30{,}000 episodes, with some non-monotone steps from noisy sample means. A larger $\varepsilon$ gives a larger gap because the evaluated policy plays a random portfolio with probability $\varepsilon$ (a permanent cost), although it explores more. ES evaluates the greedy policy and covers every pair, hence the smallest gap; its slow decay is plausibly due to $\hat q_0=0$ (untried pairs look worse than tried ones) and noisy returns of $\sim$270 weeks.\par\smallskip
+\textbf{Table 2.} Exit outcomes from $x_0$ ($N=5000$ fresh episodes per final policy).
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Policy & Fraction $Y_\tau<L$ & Fraction $Y_\tau\ge H$ & Mean $\tau$ (weeks)\\
+\midrule
+Greedy after exploring starts & 0.001 & 0.999 & 367.5\\
+$\varepsilon$-greedy ($\varepsilon=0.05$) & 0.003 & 0.997 & 130.2\\
+\bottomrule
+\end{tabular}
+\end{center}
+\small Trade-off: the final ES policy picks EW:40 at $x_0$ (mean 1.75, variance 5.3), a diversified low-variance stake, so it almost never exits below $L$ but needs 368 weeks on average; the $\varepsilon{=}0.05$ policy picks Hi:40 (mean 2.70, variance 17.7), exits sooner (130 weeks) at slightly higher downside risk (0.3\% vs 0.1\%).
+
+\end{document}
