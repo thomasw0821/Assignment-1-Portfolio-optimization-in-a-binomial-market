@@ -8,7 +8,7 @@ value iteration, policy iteration, first-visit Monte Carlo control.
 | `task1_value_iteration.py` | Task 1: value iteration -> `value_iteration.pdf` (Figure 1) |
 | `task2_policy_iteration.py` | Task 2: policy iteration -> `policy_iteration.pdf` (Figure 2), Table 1 (stdout + `results/table1.tex`), agreement check with Task 1 |
 | `task3_mc_control.py` | Task 3: exploring starts + two epsilon-greedy runs -> `exploration_sensitivity.pdf` (Figure 3), Table 2 (stdout + `results/table2.tex`) |
-| `report.tex`, `report.pdf` | 2-page report (uses the three PDF figures above) |
+| `report.tex`, `report.pdf` | 2-page report in both tex and exported pdf format |
 
 ## Setup
 Python >= 3.9.
